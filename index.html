@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RubiksCubeShen</title>
+  <!-- Font Awesome 6 CDN -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+  <!-- Google Fonts: Noto Sans TC & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <i class="fa-solid fa-cubes"></i>
+        </span>
+        <h1 class="site-title">RubiksCubeShen</h1>
+      </div>
+
+      <nav class="mode-tabs" aria-label="功能模式切換">
+        <button class="tab-btn active" data-tab="game" type="button">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>互動遊戲</span>
+        </button>
+        <button class="tab-btn" data-tab="tutorial" type="button">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>解法教學</span>
+        </button>
+        <button class="tab-btn" data-tab="notation" type="button">
+          <i class="fa-solid fa-book-open"></i>
+          <span>符號與公式</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="main-layout">
+    <!-- 左側：3D 魔術方塊舞台 -->
+    <section class="cube-stage-panel" aria-label="3D 魔術方塊互動區">
+      <div class="stage-topbar">
+        <div class="stats-group">
+          <div class="stat-pill" title="計時器">
+            <i class="fa-solid fa-stopwatch"></i>
+            <span id="timer-display">00:00.0</span>
+          </div>
+          <div class="stat-pill" title="移動步數">
+            <i class="fa-solid fa-shoe-prints"></i>
+            <span><strong id="moves-display">0</strong> 步</span>
+          </div>
+          <div class="stat-pill best-pill" title="最佳時間紀錄">
+            <i class="fa-solid fa-trophy"></i>
+            <span id="best-display">--:--.-</span>
+          </div>
+        </div>
+
+        <div class="stage-quick-actions">
+          <button id="btn-reset-camera" class="icon-btn" type="button" title="重置視角">
+            <i class="fa-solid fa-crosshairs"></i>
+          </button>
+          <button id="btn-toggle-net" class="icon-btn" type="button" title="顯示/隱藏 2D 展開圖">
+            <i class="fa-solid fa-map"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Three.js 畫布容器 -->
+      <div id="cube-canvas-container" class="cube-canvas-container">
+        <div class="stage-hint">
+          <i class="fa-solid fa-hand-pointer"></i>
+          <span>拖曳方塊表面可轉動該層，拖曳背景可旋轉視角</span>
+        </div>
+
+        <!-- 2D 展開圖浮動視窗 -->
+        <div id="cube-net-overlay" class="cube-net-overlay hidden" aria-label="魔術方塊 2D 展開圖">
+          <div class="net-header">
+            <span><i class="fa-solid fa-layer-group"></i> 2D 展開圖</span>
+          </div>
+          <div id="cube-net-grid" class="cube-net-grid"></div>
+        </div>
+
+        <!-- 完成慶祝覆蓋層 -->
+        <div id="solved-banner" class="solved-banner hidden" role="status">
+          <div class="solved-card">
+            <div class="solved-icon">
+              <i class="fa-solid fa-award"></i>
+            </div>
+            <h2>恭喜還原完成！</h2>
+            <p id="solved-summary">耗時 00:00.0，共 0 步</p>
+            <div class="solved-actions">
+              <button id="btn-solved-scramble" class="btn btn-primary" type="button">
+                <i class="fa-solid fa-shuffle"></i> 再玩一局
+              </button>
+              <button id="btn-solved-close" class="btn btn-secondary" type="button">
+                <i class="fa-solid fa-xmark"></i> 關閉
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 智慧提示面板 -->
+      <div id="hint-banner" class="hint-banner hidden" role="status" aria-live="polite">
+        <div class="hint-content">
+          <div class="hint-stage">
+            <i class="fa-solid fa-lightbulb"></i>
+            <span id="hint-stage-text">正在分析魔術方塊狀態...</span>
+          </div>
+          <div class="hint-next-row">
+            <span class="hint-label">建議下一步：</span>
+            <code id="hint-move-badge" class="hint-move-badge">-</code>
+            <span id="hint-move-desc" class="hint-move-desc"></span>
+            <span id="hint-remaining" class="hint-remaining"></span>
+          </div>
+        </div>
+        <div class="hint-actions">
+          <button id="btn-apply-hint" class="btn btn-primary btn-sm" type="button">
+            <i class="fa-solid fa-play"></i> 幫我轉這步
+          </button>
+          <button id="btn-close-hint" class="icon-btn" type="button" title="關閉提示">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部主要控制列 -->
+      <div class="stage-controls stage-controls-five">
+        <button id="btn-scramble" class="btn btn-primary" type="button">
+          <i class="fa-solid fa-shuffle"></i>
+          <span>隨機洗牌</span>
+        </button>
+        <button id="btn-hint" class="btn btn-hint" type="button">
+          <i class="fa-solid fa-lightbulb"></i>
+          <span>下一步提示</span>
+        </button>
+        <button id="btn-undo" class="btn btn-secondary" type="button">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>上一步</span>
+        </button>
+        <button id="btn-auto-solve" class="btn btn-accent" type="button">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>自動還原</span>
+        </button>
+        <button id="btn-reset" class="btn btn-danger" type="button">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>重置方塊</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 右側：功能面板（依頁籤切換） -->
+    <aside class="side-panel">
+      <!-- 模式一：互動遊戲控制盤 -->
+      <div id="panel-game" class="tab-panel active">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-sliders"></i> 轉動控制面板</h2>
+            <div class="speed-control">
+              <label for="speed-select"><i class="fa-solid fa-gauge-high"></i> 速度</label>
+              <select id="speed-select">
+                <option value="320">慢速</option>
+                <option value="180" selected>標準</option>
+                <option value="90">極速</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="panel-desc">
+            點擊按鈕或按下鍵盤對應按鍵（按住 <kbd>Shift</kbd> 為逆時針 <code>'</code>）即可轉動魔術方塊。
+          </p>
+
+          <div class="move-pad-grid">
+            <div class="move-pair">
+              <button class="move-btn" data-move="U" type="button">U <small>頂層順</small></button>
+              <button class="move-btn" data-move="U'" type="button">U' <small>頂層逆</small></button>
+            </div>
+            <div class="move-pair">
+              <button class="move-btn" data-move="D" type="button">D <small>底層順</small></button>
+              <button class="move-btn" data-move="D'" type="button">D' <small>底層逆</small></button>
+            </div>
+            <div class="move-pair">
+              <button class="move-btn" data-move="R" type="button">R <small>右層順</small></button>
+              <button class="move-btn" data-move="R'" type="button">R' <small>右層逆</small></button>
+            </div>
+            <div class="move-pair">
+              <button class="move-btn" data-move="L" type="button">L <small>左層順</small></button>
+              <button class="move-btn" data-move="L'" type="button">L' <small>左層逆</small></button>
+            </div>
+            <div class="move-pair">
+              <button class="move-btn" data-move="F" type="button">F <small>前層順</small></button>
+              <button class="move-btn" data-move="F'" type="button">F' <small>前層逆</small></button>
+            </div>
+            <div class="move-pair">
+              <button class="move-btn" data-move="B" type="button">B <small>後層順</small></button>
+              <button class="move-btn" data-move="B'" type="button">B' <small>後層逆</small></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> 操作紀錄</h2>
+            <span id="history-count" class="badge">0 步</span>
+          </div>
+          <div id="move-history-box" class="move-history-box">
+            <span class="empty-tip">尚未進行轉動</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-keyboard"></i> 快捷鍵說明</h2>
+          </div>
+          <ul class="shortcut-list">
+            <li><span><kbd>U</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>B</kbd></span><span>順時針轉動對應面</span></li>
+            <li><span><kbd>Shift</kbd> + 字母鍵</span><span>逆時針轉動對應面</span></li>
+            <li><span><kbd>Space</kbd></span><span>隨機洗牌開始計時</span></li>
+            <li><span><kbd>Z</kbd></span><span>復原上一步</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 模式二：層先法解法教學 -->
+      <div id="panel-tutorial" class="tab-panel">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-graduation-cap"></i> 3x3 層先法七步驟教學</h2>
+          </div>
+          <p class="panel-desc">
+            用空間直覺取代死背！選擇步驟載入練習情境，用「單步演示」配合故事解說看懂每一步為什麼這樣轉。
+          </p>
+
+          <!-- 步驟導覽列 -->
+          <div id="tutorial-steps-nav" class="tutorial-steps-nav"></div>
+        </div>
+
+        <!-- 當前步驟詳細內容 -->
+        <div id="tutorial-detail-card" class="panel-card tutorial-detail-card">
+          <div class="tutorial-step-badge" id="tut-step-badge">步驟 1 / 7</div>
+          <h3 id="tut-step-title">白色十字</h3>
+          <p id="tut-step-goal" class="tut-goal"></p>
+
+          <div class="tut-number-sense-box">
+            <h4><i class="fa-solid fa-calculator"></i> 數感培養：<span id="tut-ns-title"></span></h4>
+            <div id="tut-ns-pattern" class="tut-ns-pattern"></div>
+            <p id="tut-ns-text"></p>
+          </div>
+
+          <div class="tut-intuition-box">
+            <h4><i class="fa-solid fa-brain"></i> 核心理解原理：<span id="tut-intuition-title"></span></h4>
+            <p id="tut-why-text"></p>
+          </div>
+
+          <div class="tut-tips-box">
+            <h4><i class="fa-solid fa-eye"></i> 視覺觀察重點</h4>
+            <ul id="tut-step-tips"></ul>
+          </div>
+
+          <div id="tut-alg-section" class="tut-alg-section">
+            <div class="tut-alg-header">
+              <h4><i class="fa-solid fa-shoe-prints"></i> 空間動作逐步拆解</h4>
+              <div class="tut-speed-wrap">
+                <label for="tut-speed-select"><i class="fa-solid fa-clock"></i> 演示速度</label>
+                <select id="tut-speed-select">
+                  <option value="slow" selected>慢速教學</option>
+                  <option value="normal">標準速度</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 單步拆解進度列 -->
+            <div id="tut-stepper-box" class="tut-stepper-box">
+              <div id="tut-step-tokens" class="tut-step-tokens"></div>
+              <p id="tut-step-explain" class="tut-step-explain">
+                點擊「單步演示」或「慢速自動播放」開始教學演示
+              </p>
+            </div>
+
+            <div id="tut-alg-list" class="tut-alg-list"></div>
+          </div>
+
+          <div class="tut-actions tut-actions-three">
+            <button id="btn-tut-setup" class="btn btn-secondary" type="button">
+              <i class="fa-solid fa-flask"></i> 載入練習
+            </button>
+            <button id="btn-tut-step" class="btn btn-primary" type="button">
+              <i class="fa-solid fa-forward-step"></i> 單步演示
+            </button>
+            <button id="btn-tut-play" class="btn btn-accent" type="button">
+              <i class="fa-solid fa-play"></i> 慢速播放
+            </button>
+          </div>
+
+          <div class="tut-nav-footer">
+            <button id="btn-tut-prev" class="btn btn-secondary" type="button">
+              <i class="fa-solid fa-chevron-left"></i> 上一步驟
+            </button>
+            <button id="btn-tut-next" class="btn btn-secondary" type="button">
+              下一步驟 <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模式三：符號與常用公式 -->
+      <div id="panel-notation" class="tab-panel">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-compass"></i> 基礎轉動符號</h2>
+          </div>
+          <p class="panel-desc">
+            所有標準公式皆以「面對該面」的順時針方向為基準。點擊任一符號卡片即可在左側 3D 方塊上即時示範。
+          </p>
+          <div class="notation-grid">
+            <button class="notation-card" data-demo="U" type="button">
+              <strong>U / U'</strong>
+              <span>Up 頂層</span>
+            </button>
+            <button class="notation-card" data-demo="D" type="button">
+              <strong>D / D'</strong>
+              <span>Down 底層</span>
+            </button>
+            <button class="notation-card" data-demo="R" type="button">
+              <strong>R / R'</strong>
+              <span>Right 右層</span>
+            </button>
+            <button class="notation-card" data-demo="L" type="button">
+              <strong>L / L'</strong>
+              <span>Left 左層</span>
+            </button>
+            <button class="notation-card" data-demo="F" type="button">
+              <strong>F / F'</strong>
+              <span>Front 前層</span>
+            </button>
+            <button class="notation-card" data-demo="B" type="button">
+              <strong>B / B'</strong>
+              <span>Back 後層</span>
+            </button>
+          </div>
+          <div class="notation-legend">
+            <div><i class="fa-solid fa-rotate-right"></i> <strong>無撇號 (如 R)</strong>：面對該面順時針轉 90 度</div>
+            <div><i class="fa-solid fa-rotate-left"></i> <strong>加撇號 (如 R')</strong>：面對該面逆時針轉 90 度</div>
+            <div><i class="fa-solid fa-repeat"></i> <strong>加數字 2 (如 R2)</strong>：轉動 180 度</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2><i class="fa-solid fa-bolt"></i> 必學高頻公式庫</h2>
+          </div>
+          <div id="formula-library" class="formula-library"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="site-footer">
+    <div class="footer-social">
+      <a
+        href="https://www.facebook.com/happyliyuchilltiger/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="fb-link"
+        aria-label="前往 快樂鯉魚秋老虎 Facebook 粉絲專頁"
+      >
+        <i class="fa-brands fa-facebook"></i>
+        <span>快樂鯉魚秋老虎</span>
+      </a>
+    </div>
+    <p class="copyright">Copyright © Liyuchiutiger Gongminshen</p>
+  </footer>
+
+  <!-- 左下角可拖曳霓虹吉祥物 -->
+  <div
+    id="mascot-widget"
+    class="mascot-widget"
+    title="可拖曳移動到任何位置"
+    aria-label="吉祥物 LiyuChillGuy，可拖曳移動"
+  >
+    <img src="image/LiyuChillGuy.svg" alt="LiyuChillGuy 吉祥物" draggable="false" />
+  </div>
+
+  <!-- Three.js & OrbitControls CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <!-- 應用程式模組 -->
+  <script src="cube.js"></script>
+  <script src="tutorial.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
