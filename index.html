@@ -284,24 +284,32 @@
 
             <!-- 單步拆解進度列 -->
             <div id="tut-stepper-box" class="tut-stepper-box">
-              <div id="tut-step-tokens" class="tut-step-tokens"></div>
+              <div class="tut-stepper-top">
+                <div id="tut-step-tokens" class="tut-step-tokens"></div>
+                <span id="tut-stepper-progress" class="badge">0 / 0 步</span>
+              </div>
               <p id="tut-step-explain" class="tut-step-explain">
-                點擊「單步演示」或「慢速自動播放」開始教學演示
+                點擊「下一步」一步一步看，或點「上一步」退回重看
               </p>
+              <div class="tut-stepper-controls">
+                <button id="btn-tut-step-back" class="btn btn-secondary btn-sm" type="button" disabled>
+                  <i class="fa-solid fa-backward-step"></i> 演示上一步
+                </button>
+                <button id="btn-tut-step" class="btn btn-primary btn-sm" type="button">
+                  <i class="fa-solid fa-forward-step"></i> 演示下一步
+                </button>
+              </div>
             </div>
 
             <div id="tut-alg-list" class="tut-alg-list"></div>
           </div>
 
-          <div class="tut-actions tut-actions-three">
+          <div class="tut-actions">
             <button id="btn-tut-setup" class="btn btn-secondary" type="button">
-              <i class="fa-solid fa-flask"></i> 載入練習
-            </button>
-            <button id="btn-tut-step" class="btn btn-primary" type="button">
-              <i class="fa-solid fa-forward-step"></i> 單步演示
+              <i class="fa-solid fa-rotate-left"></i> 回到第 0 步重來
             </button>
             <button id="btn-tut-play" class="btn btn-accent" type="button">
-              <i class="fa-solid fa-play"></i> 慢速播放
+              <i class="fa-solid fa-play"></i> 自動慢速播放
             </button>
           </div>
 

@@ -38,7 +38,7 @@ body {
   display: flex;
   flex-direction: column;
   line-height: 1.55;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 code,
@@ -157,6 +157,8 @@ kbd {
 
 /* 左側 3D 魔術方塊舞台 */
 .cube-stage-panel {
+  position: sticky;
+  top: 82px;
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -517,11 +519,16 @@ kbd {
   border-color: rgba(244, 63, 94, 0.35);
 }
 
-/* 右側面板 */
+/* 右側面板（桌機版獨立捲動，確保左側魔方隨時可見） */
 .side-panel {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-height: calc(100vh - 106px);
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 }
 
 .tab-panel {
@@ -869,6 +876,26 @@ kbd {
   margin-bottom: 10px;
 }
 
+.tut-stepper-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.tut-stepper-top .tut-step-tokens {
+  margin-bottom: 0;
+}
+
+.tut-stepper-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .tut-step-tokens {
   display: flex;
   flex-wrap: wrap;
@@ -1175,8 +1202,24 @@ kbd {
 }
 
 @media (max-width: 1024px) {
+  .site-header {
+    position: static;
+  }
+
   .main-layout {
     grid-template-columns: 1fr;
+  }
+
+  .cube-stage-panel {
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+  }
+
+  .side-panel {
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
   }
 
   .cube-stage-panel,
@@ -1186,7 +1229,7 @@ kbd {
   }
 
   .cube-canvas-container {
-    height: clamp(320px, 52vh, 450px);
+    height: clamp(260px, 38vh, 360px);
   }
 }
 
@@ -1242,7 +1285,7 @@ kbd {
   }
 
   .cube-canvas-container {
-    height: clamp(280px, 46vh, 360px);
+    height: clamp(210px, 34vh, 270px);
   }
 
   .stage-hint {

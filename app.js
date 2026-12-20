@@ -321,9 +321,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const tutTips = document.getElementById("tut-step-tips");
   const tutAlgList = document.getElementById("tut-alg-list");
   const tutStepTokens = document.getElementById("tut-step-tokens");
+  const tutStepperProgress = document.getElementById("tut-stepper-progress");
   const tutStepExplain = document.getElementById("tut-step-explain");
   const tutSpeedSelect = document.getElementById("tut-speed-select");
   const btnTutSetup = document.getElementById("btn-tut-setup");
+  const btnTutStepBack = document.getElementById("btn-tut-step-back");
   const btnTutStep = document.getElementById("btn-tut-step");
   const btnTutPlay = document.getElementById("btn-tut-play");
   const btnTutPrev = document.getElementById("btn-tut-prev");
@@ -351,6 +353,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return `第 ${stepIdx + 1} 步（${move}｜數感 ${delta}）：${baseDesc}`;
   };
 
+  const updateStepperButtons = () => {
+    tutStepperProgress.textContent = `${tutStepperPos} / ${tutStepperMoves.length} 步`;
+    btnTutStepBack.disabled = tutStepperPos <= 0;
+    btnTutStep.disabled = tutStepperPos >= tutStepperMoves.length;
+  };
+
   const renderStepperTokens = (activeIdx = -1) => {
     tutStepTokens.innerHTML = "";
     tutStepperMoves.forEach((move, i) => {
@@ -373,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       tutStepTokens.appendChild(btn);
     });
+    updateStepperButtons();
   };
 
   const loadTutPracticeCase = () => {
@@ -490,11 +499,37 @@ document.addEventListener("DOMContentLoaded", () => {
     loadTutPracticeCase();
   });
 
+  btnTutStepBack.addEventListener("click", () => {
+    if (cube.isAnimating || tutStepperPos <= 0) return;
+    if (!tutCaseLoaded) {
+      loadTutPracticeCase();
+      return;
+    }
+
+    const prevIdx = tutStepperPos - 1;
+    const origMove = tutStepperMoves[prevIdx];
+    const invMove = cube.invertMove(origMove);
+    const timing = getTutTiming();
+
+    tutStepperPos = prevIdx;
+    renderStepperTokens(prevIdx > 0 ? prevIdx - 1 : -1);
+    tutStepExplain.textContent =
+      prevIdx > 0
+        ? `已退回第 ${prevIdx} 步：${getStepExplainText(tutStepperMoves[prevIdx - 1], prevIdx - 1)}`
+        : "已退回第 0 步起點！點擊「演示下一步」再看一次。";
+
+    cube.enqueueMoves([invMove], {
+      recordHistory: false,
+      duration: timing.duration,
+    });
+  });
+
   btnTutStep.addEventListener("click", () => {
     if (cube.isAnimating) return;
-    if (!tutCaseLoaded || tutStepperPos >= tutStepperMoves.length) {
+    if (!tutCaseLoaded) {
       loadTutPracticeCase();
     }
+    if (tutStepperPos >= tutStepperMoves.length) return;
 
     const stepIdx = tutStepperPos;
     const move = tutStepperMoves[stepIdx];
@@ -511,7 +546,7 @@ document.addEventListener("DOMContentLoaded", () => {
       onComplete: () => {
         if (tutStepperPos >= tutStepperMoves.length) {
           renderStepperTokens(-1);
-          tutStepExplain.textContent = "已完成本步驟全部轉法！可點擊「載入練習」再試一次。";
+          tutStepExplain.textContent = "已完成本步驟全部轉法！可按「演示上一步」退回重看，或點「回到第 0 步重來」。";
         }
       },
     });
