@@ -339,18 +339,18 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const getMoveDeltaLabel = (move) => {
-    if (move.endsWith("2")) return "+2（180°）";
-    if (move.endsWith("'")) return "-1（-90°）";
-    return "+1（+90°）";
+    if (move.endsWith("2")) return "轉 180°";
+    if (move.endsWith("'")) return "逆時針 90°";
+    return "順時針 90°";
   };
 
   const getStepExplainText = (move, stepIdx) => {
     const delta = getMoveDeltaLabel(move);
     if (tutActiveAlg && tutActiveAlg.stepNotes && tutActiveAlg.stepNotes[stepIdx]) {
-      return `第 ${stepIdx + 1} 步（${move}｜數感 ${delta}）：${tutActiveAlg.stepNotes[stepIdx]}`;
+      return `第 ${stepIdx + 1} 步（${move}｜${delta}）：${tutActiveAlg.stepNotes[stepIdx]}`;
     }
     const baseDesc = MOVE_CN_DESC[move] || `執行轉動 ${move}`;
-    return `第 ${stepIdx + 1} 步（${move}｜數感 ${delta}）：${baseDesc}`;
+    return `第 ${stepIdx + 1} 步（${move}｜${delta}）：${baseDesc}`;
   };
 
   const updateStepperButtons = () => {
