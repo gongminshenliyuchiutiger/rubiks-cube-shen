@@ -155,7 +155,7 @@ kbd {
   align-items: start;
 }
 
-/* 左側 3D 魔術方塊舞台 */
+/* 左側 3D 魔術方塊舞臺 */
 .cube-stage-panel {
   position: sticky;
   top: 82px;
@@ -358,7 +358,7 @@ kbd {
   justify-content: center;
 }
 
-/* 舞台下方主要操作按鈕 */
+/* 舞臺下方主要操作按鈕 */
 .stage-controls {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -693,7 +693,7 @@ kbd {
 /* 教學模式樣式 */
 .tutorial-steps-nav {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 6px;
 }
 

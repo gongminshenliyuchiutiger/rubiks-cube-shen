@@ -205,32 +205,38 @@ class RubiksCube3D {
       return hits.length > 0 ? hits[0] : null;
     };
 
-    dom.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
+    dom.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.button !== 0) return;
 
-      const hit = getHitCubie(e);
-      if (hit) {
-        const cubie = hit.object.parent;
-        // 取得點擊面的世界法向量（取最接近的主軸方向）
-        const worldNormal = hit.face.normal
-          .clone()
-          .transformDirection(hit.object.matrixWorld)
-          .round();
+        const hit = getHitCubie(e);
+        if (hit) {
+          // 阻止事件繼續傳給 OrbitControls，避免轉動各軸時整個立方體跟著旋轉
+          e.stopPropagation();
+          const cubie = hit.object.parent;
+          // 取得點擊面的世界法向量（取最接近的主軸方向）
+          const worldNormal = hit.face.normal
+            .clone()
+            .transformDirection(hit.object.matrixWorld)
+            .round();
 
-        this.controls.enabled = false;
-        dom.style.cursor = "grabbing";
-        this.dragState = {
-          cubie,
-          normal: worldNormal,
-          startX: e.clientX,
-          startY: e.clientY,
-          hitPoint: hit.point.clone(),
-        };
-      }
-    });
+          this.controls.enabled = false;
+          dom.style.cursor = "grabbing";
+          this.dragState = {
+            cubie,
+            normal: worldNormal,
+            startX: e.clientX,
+            startY: e.clientY,
+            hitPoint: hit.point.clone(),
+          };
+        }
+      },
+      { capture: true }
+    );
 
     dom.addEventListener("pointermove", (e) => {
-      if (this.dragState) return;
+      if (this.dragState || !this.controls.enabled) return;
       const hit = getHitCubie(e);
       dom.style.cursor = hit ? "grab" : "default";
     });
@@ -244,7 +250,7 @@ class RubiksCube3D {
 
       const { cubie, normal, hitPoint } = this.dragState;
       this.dragState = null;
-      this.controls.enabled = true;
+      // 保持 controls.enabled = false 直到 pointerup，確保單次拖曳轉軸時整個立方體固定不動
       dom.style.cursor = "grab";
 
       const moveNotation = this.computeDragMove(cubie, normal, hitPoint, dx, dy);
@@ -254,11 +260,9 @@ class RubiksCube3D {
     });
 
     const resetDrag = () => {
-      if (this.dragState) {
-        this.dragState = null;
-        this.controls.enabled = true;
-        dom.style.cursor = "default";
-      }
+      this.dragState = null;
+      this.controls.enabled = true;
+      dom.style.cursor = "default";
     };
 
     window.addEventListener("pointerup", resetDrag);

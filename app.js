@@ -227,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // === 舞台主要按鈕 ===
+  // === 舞臺主要按鈕 ===
   const doScramble = () => {
     if (cube.isAnimating) return;
     resetStats();
